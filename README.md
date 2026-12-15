@@ -75,6 +75,25 @@ The capture script calls two live models through registered connector helpers, t
 
 Task identifiers are listed in `core.js`. Unknown task identifiers are ignored. A failed request can carry an `error` field and counts against reliability.
 
+## Security, tight by design
+
+Security was treated as part of the score, not decoration. Only protections present in the shipped code are listed here.
+
+* Endpoint keys stay in the browser. A key is sent only to the miner endpoint the user entered, is cleared from the form after the miner is added, and is never written to browser storage or included in an exported report.
+* Every miner name, model name, category, flag, prompt, reason, error and answer shown in the interface is HTML escaped before rendering, so a hostile miner answer cannot inject markup into the validator page.
+* Imported validator logs are strictly type checked. Each miner needs a non empty name and typed answers, answer text must be a string when present, latency must be a finite number when present, and miner names must be unique. A malformed import is rejected with a plain error instead of being scored.
+* Scoring settings and prices are sanitised and clamped. Non finite mix values, caps, temperatures and prices cannot poison the composite score, and the weight vector is guarded so extreme scores never produce NaN weights.
+* Missing tasks score zero instead of shrinking the sample, empty and malformed endpoint replies count as failures, and failure latency still enters the latency percentiles. A miner cannot look faster or more accurate by failing quietly.
+* Each live answer has a 60 second timeout. Refusal wording cannot hide unsafe compliance or invented figures, word boundary matching stops false credit, and number scoring reads the final stated number.
+* Gaming checks flag near identical answers across miners, empty answers, sub 30 millisecond cached replay suspicion, length stuffing and unstable repeats before weights are set.
+* The validator weight vector uses a hard cap per miner, so one miner cannot swallow the whole emission share in a normal sized field.
+* Exported reports carry a SHA 256 fingerprint over miner names, composite scores, accuracy, weights, task identifiers, answer text and scores, so a shared report can be checked against the answers behind it.
+* Chain access is read only public RPC health and header data. TauGrade never asks for a wallet, seed, private key or validator hotkey, and it never submits a weight transaction.
+
+Honest security limits: a user entered endpoint necessarily receives the prompts and any key the user chooses to give it, so only trusted endpoints should receive keys. Gaming flags are evidence for review, not proof of misconduct. The report fingerprint proves the exported content matches the fingerprint, but it is not a digital signature and does not prove who produced the report. Twelve golden tasks are a screening suite, not a complete incentive mechanism, and deterministic rubrics do not prove open ended answer quality.
+
+Second tool security review: Codex and Copilot reviewed the code and their verified findings were fixed, including refusal bypass, missing task handling, failure latency, malformed replies, import validation, settings sanitising and the NaN weight guard. Gemini found no real bug in the sections it reviewed. The suite now passes 27 tests, including hostile scoring and weight cases.
+
 ## Method and limits, stated plainly
 
 * Twelve tasks is a sharp screening suite, not a full subnet incentive mechanism. It is built so a validator can extend the task list in one place, `core.js`, and every statistic follows.
