@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TauGrade. Subnet miner evaluation for Bittensor validators</title>
+<meta name="description" content="Benchmark Bittensor subnet miners on accuracy, latency, cost and reliability, catch gaming, and turn scores into capped validator weights.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark">τ</span><div><strong>TauGrade</strong><small>Subnet miner evaluation and benchmarking</small></div></div>
+  <nav>
+    <a href="#run">Run</a><a href="#results">Results</a><a href="#audit">Audit</a><a href="#method">Method</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Bittensor developer tools track</p>
+      <h1>Know which miners earn their weights.</h1>
+      <p class="lede">TauGrade benchmarks subnet miners on golden tasks, measures latency, cost and reliability, flags copying and cached replay, then turns the evidence into a capped validator weight vector you can audit line by line.</p>
+      <div class="heroactions">
+        <button id="loadRecorded" class="primary">Load the recorded live run</button>
+        <a class="button" href="#run">Benchmark your own miners</a>
+      </div>
+      <p class="note">The recorded run holds real unedited answers captured from two live models on 15 December 2026. Token counts there are labelled estimates. Your own endpoint keys never leave this browser.</p>
+    </div>
+    <aside class="chaincard" aria-label="Live Bittensor chain status">
+      <div class="chainhead"><h2>Live chain</h2>
+        <select id="network" aria-label="Network">
+          <option value="finney">Finney mainnet</option>
+          <option value="test">Test network</option>
+        </select>
+      </div>
+      <dl>
+        <div><dt>Block</dt><dd id="chainBlock">Checking</dd></div>
+        <div><dt>Peers</dt><dd id="chainPeers">Checking</dd></div>
+        <div><dt>Syncing</dt><dd id="chainSync">Checking</dd></div>
+        <div><dt>Checked</dt><dd id="chainTime">Checking</dd></div>
+      </dl>
+      <button id="refreshChain">Refresh chain status</button>
+      <p class="note" id="chainError"></p>
+    </aside>
+  </section>
+
+  <section id="run" class="panel">
+    <h2>Run a benchmark</h2>
+    <div class="grid two">
+      <form id="minerForm">
+        <h3>Add a miner endpoint</h3>
+        <label>Miner name<input id="minerName" required placeholder="Miner alpha"></label>
+        <label>Base URL<input id="minerBase" required placeholder="https://api.example.com/v1"></label>
+        <label>Model<input id="minerModel" required placeholder="model name"></label>
+        <label>API key, stays in this browser<input id="minerKey" type="password" autocomplete="off" placeholder="Optional for open endpoints"></label>
+        <div class="grid two tight">
+          <label>Input price per million tokens in USD<input id="priceIn" type="number" min="0" step="0.01" value="0.10"></label>
+          <label>Output price per million tokens in USD<input id="priceOut" type="number" min="0" step="0.01" value="0.40"></label>
+        </div>
+        <button class="primary" type="submit">Add miner</button>
+      </form>
+      <div>
+        <h3>Miners in this run</h3>
+        <ul id="minerList" class="minerlist"><li class="note">No live miners added yet. Load the recorded run for an instant result, or add endpoints that speak the OpenAI chat completions shape.</li></ul>
+        <label>Repeats per task
+          <select id="repeats"><option>1</option><option>2</option><option>3</option></select>
+        </label>
+        <div class="row">
+          <button id="runLive" class="primary">Run live benchmark</button>
+          <label class="button filebutton">Import validator log JSON<input id="importFile" type="file" accept="application/json" hidden></label>
+        </div>
+        <progress id="progress" value="0" max="100" hidden></progress>
+        <p class="note" id="runStatus"></p>
+      </div>
+    </div>
+    <details class="weights">
+      <summary>Composite score and weight settings</summary>
+      <div class="grid four">
+        <label>Accuracy weight<input id="mixAccuracy" type="number" min="0" max="100" value="60"></label>
+        <label>Speed weight<input id="mixSpeed" type="number" min="0" max="100" value="15"></label>
+        <label>Cost weight<input id="mixCost" type="number" min="0" max="100" value="10"></label>
+        <label>Reliability weight<input id="mixReliability" type="number" min="0" max="100" value="15"></label>
+        <label>Maximum weight per miner in percent<input id="cap" type="number" min="5" max="100" value="40"></label>
+        <label>Softmax temperature<input id="temperature" type="number" min="0.01" max="1" step="0.01" value="0.08"></label>
+      </div>
+      <button id="rescore">Rescore current answers</button>
+    </details>
+  </section>
+
+  <section id="results" class="panel">
+    <div class="sectionhead">
+      <h2>Results</h2>
+      <div class="row">
+        <button id="exportJson">Export report JSON</button>
+        <button id="exportCsv">Export report CSV</button>
+      </div>
+    </div>
+    <p class="note" id="resultSummary">No run scored yet.</p>
+    <div class="tablewrap"><table id="resultTable">
+      <thead><tr>
+        <th>Miner</th><th>Composite</th><th>Accuracy with 95 percent interval</th>
+        <th>Pass rate</th><th>Latency p50 and p95</th><th>Reliability</th>
+        <th>Cost</th><th>Rating</th><th>Validator weight</th>
+      </tr></thead>
+      <tbody><tr><td colspan="9" class="note">Load the recorded run or benchmark your own miners.</td></tr></tbody>
+    </table></div>
+    <div class="grid two">
+      <div><h3>Category accuracy</h3><div id="categories" class="note">Waiting for a run.</div></div>
+      <div><h3>Gaming and quality flags</h3><ul id="flags" class="flags"><li class="note">Waiting for a run.</li></ul></div>
+    </div>
+    <p class="note">Report fingerprint SHA 256: <code id="reportHash">not scored yet</code></p>
+  </section>
+
+  <section id="audit" class="panel">
+    <h2>Answer audit</h2>
+    <label>Show answers from
+      <select id="auditMiner"><option value="">Score a run first</option></select>
+    </label>
+    <div class="tablewrap"><table id="auditTable">
+      <thead><tr><th>Task</th><th>Category</th><th>Score</th><th>Reason</th><th>Latency</th><th>Answer</th></tr></thead>
+      <tbody><tr><td colspan="6" class="note">Every scored answer appears here with the exact reason for its score.</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section id="method" class="panel">
+    <h2>Method, stated plainly</h2>
+    <div class="grid three">
+      <article><h3>Golden tasks</h3><p>Twelve tasks across reasoning, knowledge, instruction following, grounding and safety. Scoring is deterministic rubric code, not another model grading its friends, so every score can be reproduced and disputed.</p></article>
+      <article><h3>Honest statistics</h3><p>Accuracy carries a seeded bootstrap interval. Pass rate carries a Wilson interval. Latency shows median and p95. Pairwise task wins feed a Bradley Terry rating, so ranking is not one lucky average.</p></article>
+      <article><h3>Weights with a cap</h3><p>Composite scores pass through a softmax into a validator weight vector, with a hard cap per miner. One strong miner cannot swallow the whole emission share, and copied miners get flagged before weights are set.</p></article>
+    </div>
+    <details>
+      <summary>See the twelve golden tasks</summary>
+      <ol id="taskList"></ol>
+    </details>
+    <p class="note">Built for the 2026 Bittensor Global Hackathon, developer tools and infrastructure track. Evaluation methodology reuses lessons from the open source evalforge project. All TauGrade code, tasks, statistics and interface were built during the hackathon window.</p>
+  </section>
+</main>
+<footer>TauGrade. Evidence before emissions.</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
