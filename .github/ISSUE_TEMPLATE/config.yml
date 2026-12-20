@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security reports
+    url: https://github.com/Sharif899/taugrade/blob/main/SECURITY.md
+    about: Please report security problems privately, following the security policy.
+  - name: Contributing guide
+    url: https://github.com/Sharif899/taugrade/blob/main/CONTRIBUTING.md
+    about: How to set up TauGrade locally, run the tests, and open a pull request.
