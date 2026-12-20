@@ -114,3 +114,11 @@ Evaluation methodology reuses lessons from the open source evalforge project by 
 ## Licence
 
 MIT. See `LICENSE`.
+
+## Proof and verification
+
+The recorded run in this README was produced with the shipped scoring engine over the twelve golden tasks, and its exported report carries a SHA-256 fingerprint so the miner names, scores, weights, and answer text can be checked against the report. The test suite passes 27 tests, including hostile scoring and weight cases. Continuous integration runs `npm test` on every push to `main` and every pull request: [![CI](https://github.com/Sharif899/taugrade/actions/workflows/ci.yml/badge.svg)](https://github.com/Sharif899/taugrade/actions/workflows/ci.yml)
+
+## Contributing
+
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, test, and pull request guidance, and follow the [Code of Conduct](CODE_OF_CONDUCT.md). Use the issue templates for bug reports and feature requests, and report security problems privately as described in [SECURITY.md](SECURITY.md). Notable changes are recorded in [CHANGELOG.md](CHANGELOG.md).
